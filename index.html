@@ -61,9 +61,23 @@
   #speed small { font-size: 12px; font-weight: 700; margin-left: 4px; color: var(--sub); }
   #speed.over { color: var(--warn); }
   .tool[hidden], .tools[hidden] { display: none; }
-  .sig { width: 56px; height: 44px; color: #6E7786; cursor: pointer; margin-bottom: 8px; }
-  .sig.on { border-color: #37C86A; color: #2A7A48; }
-  .sig.lit { color: #4BFF8E; }
+  #sigRow { position: fixed; inset: auto 0 calc(196px + env(safe-area-inset-bottom)) 0; max-width: 520px; margin: 0 auto; padding: 0 16px; display: flex; justify-content: space-between; pointer-events: none; }
+  #sigRow[hidden], #sigHud[hidden], #stepBtn[hidden] { display: none; }
+  #sigRow { align-items: flex-end; }
+  #gears { pointer-events: auto; position: relative; display: flex; gap: 4px; padding: 5px; border-radius: 14px; background: rgba(11,13,18,.82); border: 1px solid var(--line); }
+  #gears button { width: 40px; height: 44px; border-radius: 10px; border: 0; background: transparent; color: #8A93A2; font: inherit; font-weight: 900; font-size: 18px; cursor: pointer; }
+  #gears button.cur { background: #F2F4F0; color: #14161b; }
+  #gears button:focus-visible, #stepBtn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  #gears small { position: absolute; left: 0; right: 0; top: -20px; text-align: center; font-size: 11px; font-weight: 700; color: #C9D0DA; text-shadow: 0 1px 4px #000; }
+  #gears.nudge { border-color: #FFB238; box-shadow: 0 0 0 3px rgba(255,178,56,.35); }
+  #stepBtn { position: fixed; left: 50%; bottom: calc(300px + env(safe-area-inset-bottom)); transform: translateX(-50%); min-width: 180px; height: 56px; padding: 0 28px; border-radius: 16px; border: 0; background: #F2F4F0; color: #14161b; font: inherit; font-weight: 900; font-size: 18px; cursor: pointer; box-shadow: 0 6px 24px rgba(0,0,0,.5); }
+  .sig { pointer-events: auto; width: 76px; height: 68px; border-radius: 16px; border: 2px solid rgba(255,255,255,.55); background: rgba(11,13,18,.82); color: #F2F4F0; font: inherit; font-size: 12px; font-weight: 700; display: grid; place-items: center; align-content: center; gap: 2px; cursor: pointer; }
+  .sig.on { border-color: #4BFF8E; color: #4BFF8E; }
+  .sig.lit { background: #35D873; border-color: #35D873; color: #0B1F12; }
+  .sig:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  #sigHud { position: fixed; left: 50%; top: 34%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; background: rgba(11,13,18,.82); border: 2px solid #35D873; color: #4BFF8E; font-weight: 900; font-size: 15px; pointer-events: none; }
+  #sigHud.r { flex-direction: row-reverse; } #sigHud.r svg { transform: scaleX(-1); }
+  #sigHud.dim svg { opacity: .25; }
   #limit { border-radius: 50%; width: 40px; padding: 0; border: 3px solid #C7322F; background: #F2F4F0; color: #14161b; font-weight: 900; font-size: 15px; }
   .tools { display: flex; gap: 8px; }
   .tool { height: 40px; min-width: 40px; padding: 0 12px; border-radius: 12px; background: rgba(11, 13, 18, .8); border: 1px solid var(--line); font-size: 13px; font-weight: 700; display: grid; place-items: center; }
@@ -143,12 +157,15 @@
 </div>
 <div id="toast"></div>
 
+<div id="sigRow" hidden>
+  <button class="sig" id="sigL" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="M2 12l9-8v5h11v6H11v5z"/></svg><span>左轉燈</span></button>
+  <div id="gears" role="group" aria-label="排檔"><button type="button" data-g="P">P</button><button type="button" data-g="R">R</button><button type="button" data-g="N">N</button><button type="button" data-g="D">D</button><small>排檔</small></div>
+  <button class="sig" id="sigR" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="M22 12l-9-8v5H2v6h11v5z"/></svg><span>右轉燈</span></button>
+</div>
+<button id="stepBtn" type="button" hidden></button>
+<div id="sigHud" hidden><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M2 12l9-8v5h11v6H11v5z"/></svg><b></b></div>
 <div id="controls" hidden>
   <div class="side">
-    <div class="tools" id="sigRow">
-      <button class="tool sig" id="sigL" type="button" aria-label="左方向燈"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M3 12l8-7v4h10v6H11v4z"/></svg></button>
-      <button class="tool sig" id="sigR" type="button" aria-label="右方向燈"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M21 12l-8-7v4H3v6h10v4z"/></svg></button>
-    </div>
     <div class="tools">
       <button class="tool" id="viewBtn" type="button">車後視角</button>
       <span class="tool" id="limit" aria-label="速限六十公里">60</span>
@@ -176,12 +193,13 @@
     </div>
     <div class="how" id="howBox" hidden>
       <ul>
+        <li><b>出發</b><span>先上車、發動引擎，把排檔從 P 打到 D。電腦用數字鍵 1 到 4。</span></li>
         <li><b>油門、煞車</b><span>右下兩塊踏板，按住才有作用。電腦用上下鍵。</span></li>
         <li><b>方向盤</b><span>在畫面上按住往左右拖。電腦用左右鍵。</span></li>
         <li><b>找路</b><span>看路口的綠色路牌和右上的地圖。地圖不畫路線，紅色路段在塞車。</span></li>
         <li><b>轉彎</b><span>先打方向燈（電腦用 Q、E），再開進最左或最右車道，到路口就會轉過去。</span></li>
         <li><b>守規矩</b><span>紅燈停在停止線前，市區速限 60。闖紅燈、超速、轉彎沒打方向燈都會被開單。</span></li>
-        <li><b>送達</b><span>開到亮起來的停車格，煞車停好。</span></li>
+        <li><b>送達</b><span>開到亮起來的停車格，煞車停好，打回 P 檔。開過頭就打 R 檔倒車。</span></li>
       </ul>
     </div>
     <div class="reply">
@@ -524,6 +542,15 @@ function makeVehicle(type, color) {
     wheels(0.72, 0.3, [-1.75, 1.75]); lights(0.6, 0.86, 2.46, -2.46);
     g.add(at(box(0.44, 0.13, 0.02, M.plate), 0, 0.6, 2.47));
     g.userData = { hw: 0.85, hl: 2.5 };
+  } else if (type === 'scooter') {        // 機車和騎士
+    const body = carPaints[Math.floor(Math.random() * carPaints.length)], jacket = std(['#2E3A4E', '#6A2A2A', '#2F4A3A', '#4A4A4E', '#B8862E'][Math.floor(Math.random() * 5)], { roughness: 0.9 });
+    for (const z of [-0.62, 0.6]) g.add(at(wheel(0.24, 0.12), 0, 0.24, z));
+    g.add(at(box(0.34, 0.3, 0.8, body), 0, 0.5, 0.28), at(box(0.3, 0.1, 0.5, M.dark), 0, 0.3, -0.15), at(box(0.32, 0.62, 0.14, body), 0, 0.68, -0.5), at(box(0.3, 0.1, 0.62, M.dark), 0, 0.7, 0.26));
+    g.add(at(box(0.6, 0.05, 0.05, M.dark), 0, 1.02, -0.5), at(box(0.16, 0.1, 0.05, M.headl), 0, 0.86, -0.58), at(box(0.2, 0.1, 0.05, tailM), 0, 0.6, 0.7), at(box(0.2, 0.09, 0.02, M.plate), 0, 0.44, 0.72));
+    g.add(at(box(0.4, 0.56, 0.26, jacket), 0, 1.08, 0.14), at(box(0.13, 0.13, 0.46, jacket), -0.24, 1.12, -0.2), at(box(0.13, 0.13, 0.46, jacket), 0.24, 1.12, -0.2));
+    g.add(at(box(0.15, 0.4, 0.2, M.dark), -0.2, 0.6, -0.02), at(box(0.15, 0.4, 0.2, M.dark), 0.2, 0.6, -0.02), at(ball(0.16, M.dark, 1, 1, 1.1), 0, 1.5, 0.1));
+    if (Math.random() < 0.35) g.add(at(box(0.42, 0.4, 0.42, std('#2FA86A', { roughness: 0.8 })), 0, 0.98, 0.62));   // 外送箱
+    g.userData = { hw: 0.34, hl: 0.85, scooter: true };
   } else if (type === 'tomb') {
     const r = Math.random; const st = box(0.8, 1.2 + r() * 0.4, 0.26, M.stone); st.position.y = 0.6; st.rotation.z = (r() - 0.5) * 0.4; st.rotation.y = (r() - 0.5) * 0.6; g.add(st);
     g.add(at(box(1.1, 0.18, 0.6, M.stone), 0, 0.09, 0));
@@ -874,8 +901,30 @@ scene.add(player.van, player.bike);
 let traffic = [];
 let state = 'title', clock = 0, camT = 0, shake = 0, meter = 100, money = 0, firstPerson = true;
 let crashed = false, crashT = 0, crashGo = -1, wreck = null, houseDone = false, chase = false, ghostD = 12, ghostX = 0, arriveT = 0, hinted = false, overshoot = false, camBack = 8, camHigh = 3, turn = null, spawnS = 150, flow = 1, chaseT = 0, fines = 0, overT = 0, speedCool = 0, jam = null, jamEdges = new Set();
-let sig = 0, lastBlink = false;
-function setSig(d) { sig = sig === d ? 0 : d; $('sigL').classList.toggle('on', sig < 0); $('sigR').classList.toggle('on', sig > 0); }
+let sig = 0, lastBlink = false, gearNag = -9;
+function setSig(d) {
+  sig = sig === d ? 0 : d; $('sigL').classList.toggle('on', sig < 0); $('sigR').classList.toggle('on', sig > 0);
+  $('sigL').setAttribute('aria-pressed', String(sig < 0)); $('sigR').setAttribute('aria-pressed', String(sig > 0));
+  const h = $('sigHud'); h.hidden = !sig; h.classList.toggle('r', sig > 0); h.querySelector('b').textContent = sig < 0 ? '左轉燈' : '右轉燈';
+}
+let sigWarned = -1;
+/* 上車、發動、排檔 */
+let gear = 'D', boarded = true, engineOn = true, overHint = false;
+const parked = () => state === 'title' || !boarded;
+function showGear() { document.querySelectorAll('#gears button').forEach(b => { const on = b.dataset.g === gear; b.classList.toggle('cur', on); b.setAttribute('aria-pressed', String(on)); }); $('gears').classList.toggle('nudge', engineOn && boarded && gear === 'P' && state === 'drive'); }
+function setGear(g) {
+  if (state !== 'drive' || player.mode !== 'van' || g === gear) return;
+  if (!engineOn) return toast('先發動引擎');
+  const still = Math.abs(player.v) < 0.5, soft = (g === 'N' || g === 'D') && (gear === 'N' || gear === 'D');
+  if (!still && !soft) return toast('先停好再換檔');
+  gear = g; showGear(); beep(g === 'P' ? 300 : 420, 0.05, 'square', 0.06);
+  if (g === 'D') toast('D 檔，踩油門出發'); else if (g === 'R') toast('R 檔，踩油門會倒車');
+}
+function step() {
+  if (!boarded) { boarded = true; camT = 0; stage.classList.add('flash'); setTimeout(() => stage.classList.remove('flash'), 120); beep(140, 0.12, 'square', 0.1); setView(true); $('stepBtn').textContent = '發動引擎'; titleGuy.visible = false; toast('坐上車了'); }
+  else if (!engineOn) { engineOn = true; $('stepBtn').hidden = true; beep(90, 0.5, 'sawtooth', 0.09, 60); showGear(); toast('打到 D 檔才會走'); }
+}
+function ready() { boarded = engineOn = true; gear = 'D'; $('stepBtn').hidden = true; titleGuy.visible = false; showGear(); }
 const cash = n => (n < 0 ? '-$' : '$') + Math.abs(n);
 const input = { gas: false, brake: false, dragX: 0 };
 let best = null;
@@ -885,12 +934,14 @@ function clearRoad() { traffic.forEach(drop); traffic = []; }
 function addThing(type, s, x, v, vd = v) { const mesh = shade(makeVehicle(type)); scene.add(mesh); traffic.push({ s, x, x0: x, v, vd, mesh, gone: false, ph: Math.random() * 6, ...mesh.userData }); }
 function drop(t) { scene.remove(t.mesh); t.mesh.traverse(o => { if (o.geometry) o.geometry.dispose(); }); t.tail.dispose(); }
 const laneFree = (x, s, r) => !traffic.some(o => !o.fixed && Math.abs(o.x - x) < 1.6 && Math.abs(o.s - s) < r);
+const SCOOT_X = [3.5, 6.6, 6.6, 0];      // 機車騎在車道線上和路邊
 function fillJam(a, b) {              // 塞車：紅燈前排滿車，走走停停
   jam = { a, b };
   for (let li = 0; li < 4; li++) for (let s = a + Math.random() * 6; s < b; s += 7.5 + Math.random() * 5.5) {
     if (s < player.s + 24 || Math.random() < 0.2 || !laneFree(LANES[li], s, 7)) continue;
     const r = Math.random(); addThing(r < 0.3 ? 'taxi' : r < 0.85 ? 'car' : 'truck', s, LANES[li], 0.5, LANE_V[li] * flow);
   }
+  for (const x of [3.5, 6.6]) for (let s = a + Math.random() * 8; s < b; s += 5 + Math.random() * 9) if (s > player.s + 24) addThing('scooter', s, x, 2, 7 * flow);   // 機車鑽車縫
 }
 function moveTraffic(dt) {            // 路上的車會跟車、會等紅燈
   const p = player, pm = MODE[p.mode], stops = lightsAhead();
@@ -898,11 +949,11 @@ function moveTraffic(dt) {            // 路上的車會跟車、會等紅燈
     if (t.fixed) { if (t.wisp) t.x = clamp(t.x0 + Math.sin(clock * 1.1 + t.ph) * 2.2, -6, 6); continue; }
     if (t.gone) continue;
     let tgt = t.vd;
-    if (jam && t.s > jam.a && t.s < jam.b) tgt = Math.min(tgt, 1 + 2.4 * Math.max(0, Math.sin(clock * 0.45 + t.ph)));
+    if (jam && t.s > jam.a && t.s < jam.b) tgt = Math.min(tgt, t.scooter ? 5 : 1 + 2.4 * Math.max(0, Math.sin(clock * 0.45 + t.ph)));
     let gap = 1e9, lv = 0;
-    for (const o of traffic) { if (o === t || o.gone || o.fixed || o.s <= t.s || Math.abs(o.x - t.x) > 1.6) continue; const g = o.s - o.hl - t.s - t.hl; if (g < gap) { gap = g; lv = o.v; } }
+    for (const o of traffic) { if (o === t || o.gone || o.fixed || o.s <= t.s || Math.abs(o.x - t.x) > Math.min(1.6, o.hw + t.hw + 0.3)) continue; const g = o.s - o.hl - t.s - t.hl; if (g < gap) { gap = g; lv = o.v; } }
     if (p.s > t.s && Math.abs(p.x - t.x) < pm.hw + t.hw + 0.2) { const g = p.s - pm.hl - t.s - t.hl; if (g < gap) { gap = g; lv = p.v; } }
-    if (gap < 50) tgt = Math.min(tgt, Math.max(0, lv + (gap - 2.5) * 0.7));
+    if (gap < 50) tgt = Math.min(tgt, Math.max(0, lv + (gap - (t.scooter ? 1 : 2.5)) * 0.7));
     for (const L of stops) { if (L.st === 'g') continue; const d = L.s - (t.s + t.hl); if (d > -1 && d < 80 && !(L.st === 'y' && d < t.v * 1.2)) tgt = Math.min(tgt, Math.sqrt(6 * Math.max(0, d - 0.6))); }
     t.braking = tgt < t.v - 0.2 || t.v < 0.4;
     t.v = Math.max(0, t.v + clamp(tgt - t.v, -9 * dt, 2.4 * dt)); t.s += t.v * dt;
@@ -917,6 +968,9 @@ function addCar(s) {
   const roll = Math.random(), type = roll < 0.3 ? 'taxi' : roll < 0.62 ? 'car' : roll < 0.8 ? 'bus' : 'truck';
   const lane = type === 'bus' ? 2 + Math.floor(Math.random() * 2) : Math.floor(Math.random() * 4);
   if (laneFree(LANES[lane], s, 14)) addThing(type, s, LANES[lane], LANE_V[lane] * flow);
+  for (let n = Math.random() < 0.6 ? 1 + Math.floor(Math.random() * 3) : 0, ss = s + 5; n > 0; n--, ss += 2.4 + Math.random() * 3) {
+    const x = SCOOT_X[Math.floor(Math.random() * 4)]; if (!traffic.some(o => !o.fixed && Math.abs(o.x - x) < o.hw + 0.7 && Math.abs(o.s - ss) < o.hl + 2)) addThing('scooter', ss, x, (10.5 + Math.random() * 4) * flow);
+  }
 }
 function startJob(i) {
   jobIdx = i; job = JOBS[i]; applyTheme(job.theme); clearRoad();
@@ -939,6 +993,8 @@ function startJob(i) {
   $('addrJob').textContent = job.short + ' 送到'; $('addrText').textContent = destAddr(job); $('meterLabel').textContent = job.id === 'ghost' ? '路上很安靜' : job.meter;
   $('titleScreen').hidden = true; $('cardLayer').hidden = true; $('hud').hidden = false; $('controls').hidden = false;
   $('gas').textContent = job.mode === 'bike' ? '踩踏板' : '油門'; $('limit').hidden = job.mode === 'bike' || !job.grid; $('sigRow').hidden = job.mode === 'bike'; setSig(0);
+  if (job.mode === 'van') { boarded = engineOn = false; gear = 'P'; overHint = false; titleGuy.visible = true; $('stepBtn').hidden = false; $('stepBtn').textContent = '上車'; } else ready();
+  showGear();
   state = 'drive'; toast(job.grid ? `你在${streetOf(nav.node, nav.h)}，車頭朝${DIRS[nav.h][2]}` : '沿著這條路往山上騎');
 }
 
@@ -974,6 +1030,9 @@ function setView(fp) { firstPerson = fp; $('viewBtn').textContent = fp ? '車後
 addEventListener('keydown', e => { keys[e.key] = true; if (e.key.startsWith('Arrow') || e.key === ' ') e.preventDefault(); if ((e.key === 'v' || e.key === 'V') && !e.repeat) setView(!firstPerson); if ((e.key === 'm' || e.key === 'M') && !e.repeat) $('mapPanel').classList.toggle('big'); });
 addEventListener('keyup', e => { keys[e.key] = false; });
 $('viewBtn').addEventListener('click', () => setView(!firstPerson));
+$('stepBtn').addEventListener('click', () => { initAudio(); step(); });
+document.querySelectorAll('#gears button').forEach(b => b.addEventListener('click', () => { initAudio(); setGear(b.dataset.g); }));
+addEventListener('keydown', e => { if (e.repeat || state !== 'drive') return; const g = { 1: 'P', 2: 'R', 3: 'N', 4: 'D' }[e.key]; if (g) setGear(g); if (e.key === 'Enter' && !$('stepBtn').hidden) step(); });
 $('sigL').addEventListener('click', () => { initAudio(); setSig(-1); }); $('sigR').addEventListener('click', () => { initAudio(); setSig(1); });
 addEventListener('keydown', e => { if (e.repeat || state !== 'drive' || player.mode !== 'van') return; if (e.key === 'q' || e.key === 'Q') setSig(-1); if (e.key === 'e' || e.key === 'E') setSig(1); });
 for (const k of ['gas', 'brake']) {
@@ -995,7 +1054,7 @@ function showCard({ art, kicker, title, text, stats = [], btn, go }) {
   $('cImg').hidden = !art; $('cImg').innerHTML = art ? ART[art] : '';
   $('cKicker').textContent = kicker; $('cTitle').textContent = title; $('cText').textContent = text;
   $('cStats').innerHTML = stats.map(([k, v]) => `<div><span>${k}</span><strong>${v}</strong></div>`).join('');
-  $('cBtn').textContent = btn; cardGo = go; $('controls').hidden = true;
+  $('cBtn').textContent = btn; cardGo = go; $('controls').hidden = true; $('sigRow').hidden = true; $('sigHud').hidden = true; $('stepBtn').hidden = true;
   const layer = $('cardLayer'); layer.hidden = true; void layer.offsetWidth; layer.hidden = false;
 }
 $('cBtn').addEventListener('click', () => { initAudio(); $('cardLayer').hidden = true; stage.classList.remove('black'); const g = cardGo; cardGo = null; if (g) g(); });
@@ -1023,8 +1082,11 @@ function ouch(text, loss) { player.hit = 1.0; shake = 0.7; toast(text); thud(); 
 function stopAt(target, dt) {            // 要自己煞停；衝過頭會被強制煞住
   const p = player;
   if (!job.grid && !hinted && p.s > target - 110) { hinted = true; toast('就是前面那棟'); }
-  if (p.s > target + 12) { overshoot = true; p.v = Math.max(0, p.v - 28 * dt); }
-  return p.s > target - 30 && p.v < 1.2;
+  if (p.mode !== 'van') { if (p.s > target + 12) { overshoot = true; p.v = Math.max(0, p.v - 28 * dt); } return p.s > target - 30 && p.v < 1.2; }
+  if (p.s > target + 14) { overshoot = true; if (!overHint) { overHint = true; toast('開過頭了，停下來打 R 檔倒回去'); } return false; }
+  const inZone = p.s > target - 30 && Math.abs(p.v) < 0.6;
+  if (inZone && gear !== 'P' && clock - gearNag > 3) { gearNag = clock; toast('停好了，打 P 檔'); }
+  return inZone && gear === 'P';
 }
 function passNode() {                    // 開到路口：在最左或最右車道就轉彎
   const p = player, N = nextNode(), d = laneDir(N, nav.h, p.x < -3.5 ? -1 : p.x > 3.5 ? 1 : 0);
@@ -1044,7 +1106,7 @@ function passNode() {                    // 開到路口：在最左或最右車
 function update(dt) {
   clock += dt;
   const p = player, m = MODE[p.mode];
-  if (state !== 'title') camT = Math.min(1, camT + dt / 1.4);
+  if (!parked()) camT = Math.min(1, camT + dt / 1.4);
   if (turn) { turn.t += dt; if (!turn.swapped && turn.t >= 0.4) { turn.swapped = true; streetSeed += 7; p.x = turn.dir < 0 ? -1.75 : 1.75; p.steer = 0; } if (turn.t >= 0.8) turn = null; }
   if (state === 'drive' || state === 'arrive') {
     moveTraffic(dt);
@@ -1056,9 +1118,15 @@ function update(dt) {
     const gas = drive && (input.gas || keys.ArrowUp || keys.w || keys.W), brake = !drive || input.brake || keys.ArrowDown || keys.s || keys.S || keys[' '];
     const kdir = (keys.ArrowRight || keys.d || keys.D ? 1 : 0) - (keys.ArrowLeft || keys.a || keys.A ? 1 : 0), want = drive ? (kdir || input.dragX) : 0;
     p.steer += clamp(want - p.steer, -5 * dt, 5 * dt);
-    if (brake) p.v = Math.max(0, p.v - m.brake * dt);
-    else if (gas) p.v += (m.acc * (1 - p.v / m.vmax) + 0.6) * dt;
-    else p.v = Math.max(0, p.v - (m.coast + 0.03 * p.v) * dt);
+    const slow = a => { p.v -= Math.sign(p.v) * Math.min(Math.abs(p.v), a * dt); };
+    const go = gas && engineOn && boarded ? gear : '';
+    if (gas && drive && p.mode === 'van' && engineOn && (gear === 'P' || gear === 'N') && clock - gearNag > 2.5) { gearNag = clock; toast(`現在是 ${gear} 檔，打到 D 檔才會走`); }
+    if (gas && drive && boarded && !engineOn && clock - gearNag > 2.5) { gearNag = clock; toast('還沒發動'); }
+    if (brake || gear === 'P') slow(m.brake);
+    else if (go === 'D') p.v += (m.acc * (1 - p.v / m.vmax) + 0.6) * dt;
+    else if (go === 'R') p.v = Math.max(-3.5, p.v - 3 * dt);
+    else slow(m.coast + 0.03 * Math.abs(p.v));
+    if (p.v < 0 && p.s <= (job.grid ? nav.s0 : 0) + 22) p.v = 0;
     p.braking = !!brake;
     p.vx = p.steer * Math.min(p.v, m.vcap) * m.grip - curv(p.s) * p.v * p.v * 0.22;
     p.x += p.vx * dt;
@@ -1078,8 +1146,9 @@ function update(dt) {
         speedCool = Math.max(0, speedCool - dt);
         if (p.mode === 'van' && p.v > 20.8) { overT += dt; if (overT > 2.5 && speedCool <= 0) { ticket('超速照相', 40); speedCool = 10; overT = 0; } } else overT = Math.max(0, overT - dt * 2);
       }
+      if (job.grid && p.mode === 'van' && sigWarned !== nav.s0 && p.s > nav.s0 + BLOCK - 75 && Math.abs(p.x) > 3.5 && sig !== Math.sign(p.x) && laneDir(nextNode(), nav.h, Math.sign(p.x)) !== 0) { sigWarned = nav.s0; toast(`要${p.x < 0 ? '左' : '右'}轉了，記得打方向燈`); }
       if (job.grid && p.s >= nav.s0 + BLOCK) passNode();
-      if (job.id === 'pizza') meter = Math.max(0, meter - 0.6 * dt);
+      if (job.id === 'pizza' && engineOn) meter = Math.max(0, meter - 0.6 * dt);
       /* 訂單二：橫巷衝出來的車，不管你怎麼開都會撞上 */
       if (crashS < Infinity && !crashed && p.mode === 'van' && p.s > crashS - 42) {
         if (crashGo < 0) { crashGo = 0; beep(410, 0.9, 'square', 0.14); beep(515, 0.9, 'square', 0.12); crashCar.userData.from = { s: Math.max(crashS, p.s + 26), x: -34 }; }
@@ -1122,7 +1191,7 @@ function update(dt) {
 }
 function toBike() {
   wreck = { s: player.s, x: player.x };
-  $('limit').hidden = true; setSig(0); $('sigRow').hidden = true;
+  $('limit').hidden = true; setSig(0); $('sigRow').hidden = true; boarded = engineOn = true; gear = 'D'; $('stepBtn').hidden = true;
   player.mode = 'bike'; player.x = clamp(player.x + 2.4, -6, 6); player.v = 0; player.hit = 0; player.steer = 0; flow = 0.45;
   for (const t of traffic) { t.v *= 0.45; t.vd *= 0.45; }
   $('gas').textContent = '踩踏板'; $('controls').hidden = false; state = 'drive'; toast('用騎的也要送到');
@@ -1155,8 +1224,8 @@ let frameN = 0;
 function yawLook(a) { const dx = look.x - camera.position.x, dz = look.z - camera.position.z, c = Math.cos(a), s = Math.sin(a); look.x = camera.position.x + dx * c - dz * s; look.z = camera.position.z + dx * s + dz * c; }
 function render() {
   frameN++;
-  const p = player, m = MODE[p.mode], portrait = camera.aspect < 1, fp = firstPerson && state !== 'title';
-  const wantBack = state === 'title' ? 8 : fp ? 0 : (chase ? m.back + 2.5 : m.back) * (portrait ? 1 : 0.85);
+  const p = player, m = MODE[p.mode], portrait = camera.aspect < 1, fp = firstPerson && !parked();
+  const wantBack = parked() ? 8 : fp ? 0 : (chase ? m.back + 2.5 : m.back) * (portrait ? 1 : 0.85);
   camBack = Math.abs(camBack - wantBack) > 3 && (fp || camBack < 0.5) ? wantBack : lerp(camBack, wantBack, 0.08);
   camHigh = lerp(camHigh, (chase ? m.high + 0.5 : m.high) * (portrait ? 1 : 0.85), 0.08);
   camS = p.s - camBack; computeCurve(); updateRibbons();
@@ -1175,7 +1244,7 @@ function render() {
   if (state === 'title') p.van.userData.blink(Math.sin(clock * 5.5) > 0, Math.sin(clock * 5.5) > 0);
   else if (p.mode === 'van') p.van.userData.blink(sig < 0 && blinkOn, sig > 0 && blinkOn);
   if (sig && state === 'drive' && blinkOn !== lastBlink) beep(blinkOn ? 1250 : 950, 0.025, 'square', 0.035);
-  lastBlink = blinkOn; $('sigL').classList.toggle('lit', sig < 0 && blinkOn); $('sigR').classList.toggle('lit', sig > 0 && blinkOn);
+  lastBlink = blinkOn; $('sigL').classList.toggle('lit', sig < 0 && blinkOn); $('sigR').classList.toggle('lit', sig > 0 && blinkOn); $('sigHud').classList.toggle('dim', !blinkOn);
   cur.visible = !fp;
   if (wreck && other === p.van) { place(other, wreck.s, wreck.x, 0); p.van.userData.blink(Math.sin(clock * 5.5) > 0, Math.sin(clock * 5.5) > 0); } else other.visible = false;
   const sm = p.van.userData.smoke; if (sm.visible) sm.children.forEach((c, i) => { const u = (clock * 0.4 + i / 6) % 1; c.position.set(Math.sin(i * 2.1) * 0.5, 1.2 + u * 4, -2.0 + Math.cos(i * 1.7) * 0.4); c.scale.setScalar(0.5 + u * 1.8); });
@@ -1210,12 +1279,12 @@ function render() {
   } else if (job.houseAt && !houseDone) { place(ghost, job.houseAt + 25.4, 12.6, 0.22); ghost.rotation.y += Math.PI / 2; }
   else if (job.houseAt && state === 'card' && p.s < job.len - 10) { place(ghost, p.s + 9, 3.5, 0.22); ghost.rotation.y += Math.PI * 0.75; }
   else ghost.visible = false;
-  if (state === 'title') { place(titleGuy, p.s - 1.2, p.x + 3.1, 0.16); titleGuy.rotation.y += Math.PI - 0.9; }
+  if (parked()) { place(titleGuy, p.s - 1.2, p.x + 3.1, 0.16); titleGuy.rotation.y += Math.PI - 0.9; }
   flush(glows);
   far.position.set(140 - sample(sl, 150) * 500, 0, -700);
 
   /* 車頭燈 */
-  head.intensity = state === 'title' ? 0 : m.lamp * (THEME[job.theme].lit ?? 1); head.position.set(px, 1.0, pz - 1.6);
+  head.intensity = parked() || !engineOn ? 0 : m.lamp * (THEME[job.theme].lit ?? 1); head.position.set(px, 1.0, pz - 1.6);
   head.target.position.set(px + (cxAt(-pz + 30) - cxAt(-pz)) + p.steer * 4, 0.2, pz - 30);
 
   /* 雨 */
@@ -1238,7 +1307,7 @@ function render() {
     yawLook(yawOff); camera.lookAt(look);
     camera.rotation.z += -p.steer * (p.mode === 'bike' ? 0.1 : 0.02) * Math.min(1, p.v / 6) + (state === 'crash' ? Math.min(0.5, crashT * 1.4) : 0);
     C.wheel.rotation.z = -p.steer * 1.7 - yawOff * 1.5; C.bar.rotation.y = -p.steer * 0.3;
-    drawSpeedo(Math.round(p.v * 3.6));
+    drawSpeedo(Math.round(Math.abs(p.v) * 3.6));
     if (frameN % 2 === 0) {
       mirrorCam.position.set(px, 1.45, pz + (p.mode === 'van' ? 2.2 : 0.4)); mirrorCam.lookAt(px, 1.2, pz + 40);
       renderer.setRenderTarget(mirrorRT); renderer.render(scene, mirrorCam); renderer.setRenderTarget(null);
@@ -1246,7 +1315,7 @@ function render() {
   } else {
     racePos.set(px * 0.9, camHigh, 0); raceLook.set(px * 0.9 + cxAt(30) * 0.5 + p.steer * 1.2, 1.1, -30);
     titlePos.set(px - 4.6 + Math.sin(clock * 0.2) * 0.5, 1.25, pz - 7.4); titleLook.set(px + 0.6, portrait ? 1.9 : 1.2, pz);
-    const e = state === 'title' ? 0 : camT * camT * (3 - 2 * camT);
+    const e = parked() ? 0 : camT * camT * (3 - 2 * camT);
     camera.position.lerpVectors(titlePos, racePos, e);
     look.lerpVectors(titleLook, raceLook, e);
     if (shake > 0 && !reduceMotion) { camera.position.x += (Math.random() - 0.5) * shake * 0.5; camera.position.y += (Math.random() - 0.5) * shake * 0.3; }
@@ -1261,7 +1330,7 @@ function render() {
   if (!$('hud').hidden) {
     drawMap(p);
     $('money').textContent = cash(money);
-    $('speed').firstChild.nodeValue = String(Math.round(p.v * 3.6)); $('speed').classList.toggle('over', !!job.grid && p.mode === 'van' && p.v * 3.6 > 61);
+    $('speed').firstChild.nodeValue = String(Math.round(Math.abs(p.v) * 3.6)); $('speed').classList.toggle('over', !!job.grid && p.mode === 'van' && p.v * 3.6 > 61);
     const shown = job.id === 'ghost' && !chase ? 100 : meter;
     $('meterFill').style.width = shown + '%'; $('meterBox').classList.toggle('low', shown < 30);
   }
@@ -1282,7 +1351,7 @@ function boot(saved) {
   if (/[?&]tp/.test(location.search)) setView(false);
   requestAnimationFrame(frame);
 }
-window.__game = { setSig, get sig() { return sig; }, player, input, nav, light, nextNode, get traffic() { return traffic; }, get money() { return money; }, get jamEdges() { return jamEdges; }, startJob, beginChase, setView, get state() { return state; }, get job() { return job; }, get meter() { return meter; }, get ghostD() { return ghostD; }, get crashS() { return crashS; } };
+window.__game = { ready, step, setGear, get gear() { return gear; }, setSig, get sig() { return sig; }, player, input, nav, light, nextNode, get traffic() { return traffic; }, get money() { return money; }, get jamEdges() { return jamEdges; }, startJob, beginChase, setView, get state() { return state; }, get job() { return job; }, get meter() { return meter; }, get ghostD() { return ghostD; }, get crashS() { return crashS; } };
 window.claude?.hot?.snapshot(() => ({ best }));
 window.claude?.hot?.ready ? window.claude.hot.ready(d => boot(d || {})) : boot(window.claude?.hot?.data ?? {});
 </script>
